@@ -56,7 +56,7 @@ function removeItem() {
   var item = this.parentNode.parentNode;
   var parent = item.parentNode;
   var id = parent.id;
-  var value = item.innerText;
+  var value = item.getAttribute('data-value');
 
   if (id === 'todo') {
     data.todo.splice(data.todo.indexOf(value), 1);
@@ -72,7 +72,7 @@ function completeItem() {
   var item = this.parentNode.parentNode;
   var parent = item.parentNode;
   var id = parent.id;
-  var value = item.innerText;
+  var value = item.getAttribute('data-value');
 
   if (id === 'todo') {
     data.todo.splice(data.todo.indexOf(value), 1);
@@ -90,12 +90,87 @@ function completeItem() {
   target.insertBefore(item, target.childNodes[0]);
 }
 
+function enableEditMode(item) {
+  if (item.classList.contains('editing')) return;
+
+  var oldValue = item.getAttribute('data-value');
+  var parent = item.parentNode;
+  var id = parent.id;
+
+  item.classList.add('editing');
+
+  var labelSpan = item.querySelector('.todo-text');
+  labelSpan.style.display = 'none';
+
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.value = oldValue;
+  input.classList.add('edit-input');
+
+  // Insert input before the buttons div
+  item.insertBefore(input, item.querySelector('.buttons'));
+  input.focus();
+  input.select();
+
+  var saved = false;
+
+  function saveEdit() {
+    if (saved) return;
+    saved = true;
+
+    var newValue = input.value.trim();
+    if (newValue && newValue !== oldValue) {
+      // Update data array
+      var idx;
+      if (id === 'todo') {
+        idx = data.todo.indexOf(oldValue);
+        if (idx !== -1) data.todo[idx] = newValue;
+      } else {
+        idx = data.completed.indexOf(oldValue);
+        if (idx !== -1) data.completed[idx] = newValue;
+      }
+      item.setAttribute('data-value', newValue);
+      // Update the visible label text
+      item.querySelector('.todo-text').textContent = newValue;
+      dataObjectUpdated();
+    }
+
+    cancelEdit();
+  }
+
+  function cancelEdit() {
+    if (item.contains(input)) {
+      item.removeChild(input);
+    }
+    labelSpan.style.display = '';
+    item.classList.remove('editing');
+  }
+
+  input.addEventListener('keydown', function(e) {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+      saveEdit();
+    } else if (e.code === 'Escape') {
+      saved = true; // prevent blur from saving
+      cancelEdit();
+    }
+  });
+
+  input.addEventListener('blur', function() {
+    saveEdit();
+  });
+}
+
 // Adds a new item to the todo list
 function addItemToDOM(text, completed) {
   var list = (completed) ? document.getElementById('completed'):document.getElementById('todo');
 
   var item = document.createElement('li');
-  item.innerText = text;
+  item.setAttribute('data-value', text);
+
+  var label = document.createElement('span');
+  label.classList.add('todo-text');
+  label.textContent = text;
+  item.appendChild(label);
 
   var buttons = document.createElement('div');
   buttons.classList.add('buttons');
@@ -117,6 +192,13 @@ function addItemToDOM(text, completed) {
   buttons.appendChild(remove);
   buttons.appendChild(complete);
   item.appendChild(buttons);
+
+  // Click on the li text area (not buttons) triggers inline edit
+  item.addEventListener('click', function(e) {
+    if (!e.target.closest('.buttons')) {
+      enableEditMode(item);
+    }
+  });
 
   list.insertBefore(item, list.childNodes[0]);
 }
