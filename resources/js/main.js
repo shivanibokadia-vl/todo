@@ -7,6 +7,7 @@ var data = (localStorage.getItem('todoList')) ? JSON.parse(localStorage.getItem(
 // Remove and complete icons in SVG format
 var removeSVG = '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 22 22" style="enable-background:new 0 0 22 22;" xml:space="preserve"><rect class="noFill" width="22" height="22"/><g><g><path class="fill" d="M16.1,3.6h-1.9V3.3c0-1.3-1-2.3-2.3-2.3h-1.7C8.9,1,7.8,2,7.8,3.3v0.2H5.9c-1.3,0-2.3,1-2.3,2.3v1.3c0,0.5,0.4,0.9,0.9,1v10.5c0,1.3,1,2.3,2.3,2.3h8.5c1.3,0,2.3-1,2.3-2.3V8.2c0.5-0.1,0.9-0.5,0.9-1V5.9C18.4,4.6,17.4,3.6,16.1,3.6z M9.1,3.3c0-0.6,0.5-1.1,1.1-1.1h1.7c0.6,0,1.1,0.5,1.1,1.1v0.2H9.1V3.3z M16.3,18.7c0,0.6-0.5,1.1-1.1,1.1H6.7c-0.6,0-1.1-0.5-1.1-1.1V8.2h10.6V18.7z M17.2,7H4.8V5.9c0-0.6,0.5-1.1,1.1-1.1h10.2c0.6,0,1.1,0.5,1.1,1.1V7z"/></g><g><g><path class="fill" d="M11,18c-0.4,0-0.6-0.3-0.6-0.6v-6.8c0-0.4,0.3-0.6,0.6-0.6s0.6,0.3,0.6,0.6v6.8C11.6,17.7,11.4,18,11,18z"/></g><g><path class="fill" d="M8,18c-0.4,0-0.6-0.3-0.6-0.6v-6.8c0-0.4,0.3-0.6,0.6-0.6c0.4,0,0.6,0.3,0.6,0.6v6.8C8.7,17.7,8.4,18,8,18z"/></g><g><path class="fill" d="M14,18c-0.4,0-0.6-0.3-0.6-0.6v-6.8c0-0.4,0.3-0.6,0.6-0.6c0.4,0,0.6,0.3,0.6,0.6v6.8C14.6,17.7,14.3,18,14,18z"/></g></g></g></svg>';
 var completeSVG = '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 22 22" style="enable-background:new 0 0 22 22;" xml:space="preserve"><rect y="0" class="noFill" width="22" height="22"/><g><path class="fill" d="M9.7,14.4L9.7,14.4c-0.2,0-0.4-0.1-0.5-0.2l-2.7-2.7c-0.3-0.3-0.3-0.8,0-1.1s0.8-0.3,1.1,0l2.1,2.1l4.8-4.8c0.3-0.3,0.8-0.3,1.1,0s0.3,0.8,0,1.1l-5.3,5.3C10.1,14.3,9.9,14.4,9.7,14.4z"/></g></svg>';
+var editSVG = '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 22 22" style="enable-background:new 0 0 22 22;" xml:space="preserve"><rect class="noFill" width="22" height="22"/><g><path class="fill" d="M19.1,3.6l-0.7-0.7c-0.8-0.8-2.1-0.8-2.9,0l-1.1,1.1l3.6,3.6l1.1-1.1C20,5.7,20,4.4,19.1,3.6z M13.3,5.1L3.5,14.9L2,20l5.1-1.5l9.8-9.8L13.3,5.1z M6.4,17.3l-1.7,0.5l0.5-1.7l7.7-7.7l1.2,1.2L6.4,17.3z"/></g></svg>';
 
 renderTodoList();
 
@@ -50,6 +51,64 @@ function renderTodoList() {
 
 function dataObjectUpdated() {
   localStorage.setItem('todoList', JSON.stringify(data));
+}
+
+function editItem() {
+  var item = this.parentNode.parentNode;
+  var oldText = item.childNodes[0].nodeValue;
+  var editBtn = this;
+
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.classList.add('edit-input');
+  input.value = oldText;
+  input.setAttribute('data-old', oldText);
+
+  // Replace the text node with the input
+  item.insertBefore(input, item.firstChild);
+  item.removeChild(item.childNodes[1]);
+  input.focus();
+
+  // Swap edit button to save mode
+  editBtn.innerHTML = completeSVG;
+  editBtn.removeEventListener('click', editItem);
+  editBtn.addEventListener('click', saveItem);
+
+  // Press Escape to cancel edit
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      item.insertBefore(document.createTextNode(oldText), item.firstChild);
+      item.removeChild(input);
+      editBtn.innerHTML = editSVG;
+      editBtn.removeEventListener('click', saveItem);
+      editBtn.addEventListener('click', editItem);
+    }
+  });
+}
+
+function saveItem() {
+  var item = this.parentNode.parentNode;
+  var editBtn = this;
+  var input = item.querySelector('input.edit-input');
+  var newValue = input.value.trim();
+
+  if (!newValue) return;
+
+  var oldValue = input.getAttribute('data-old');
+  var idx = data.todo.indexOf(oldValue);
+  if (idx !== -1) {
+    data.todo[idx] = newValue;
+  }
+  dataObjectUpdated();
+
+  // Replace input with text node
+  item.insertBefore(document.createTextNode(newValue), item.firstChild);
+  item.removeChild(input);
+
+  // Swap save button back to edit mode
+  editBtn.innerHTML = editSVG;
+  editBtn.removeEventListener('click', saveItem);
+  editBtn.addEventListener('click', editItem);
 }
 
 function removeItem() {
@@ -113,6 +172,14 @@ function addItemToDOM(text, completed) {
 
   // Add click event for completing the item
   complete.addEventListener('click', completeItem);
+
+  if (!completed) {
+    var edit = document.createElement('button');
+    edit.classList.add('edit');
+    edit.innerHTML = editSVG;
+    edit.addEventListener('click', editItem);
+    buttons.appendChild(edit);
+  }
 
   buttons.appendChild(remove);
   buttons.appendChild(complete);
