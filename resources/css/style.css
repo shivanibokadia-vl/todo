@@ -124,7 +124,7 @@ ul.todo li {
   position: relative;
   box-shadow: 0px 1px 2px rgba(44, 62, 80, 0.10);
   margin: 0 0 10px 0;
-  padding: 14px 100px 14px 14px;
+  padding: 14px 150px 14px 14px;
   word-break: break-word;
 }
 
@@ -133,7 +133,7 @@ ul.todo li:last-of-type {
 }
 
 ul.todo li .buttons {
-  width: 100px;
+  width: 150px;
   height: 50px;
 
   position: absolute;
@@ -252,4 +252,29 @@ ul.todo#completed:after {
   text-align: center;
   font-size: 12px;
   color: #aaa;
+}
+
+ul.todo li .buttons button.edit svg .fill {
+  fill: #25b99a;
+}
+
+ul.todo li .buttons button.edit:hover svg .fill {
+  fill: #1a9478;
+}
+
+ul.todo li .edit-input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid #25b99a;
+  outline: none;
+  font-family: 'Roboto', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #444;
+  box-shadow: none;
+  padding: 0;
+
+  -webkit-appearance: none;
+  -moz-appearance: none;
 }
